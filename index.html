@@ -33,4 +33,94 @@
 
             <div id="surprise-msg">✨ 太棒了！達成 5 點目標 ✨<br>快去找阿母領取驚喜禮物！</div>
 
-            <div class
+            <div class="btn-group">
+                <button class="add-btn" onclick="modifyPoints('add')">➕ 增加點數 (自訂)</button>
+                <button class="use-btn" onclick="modifyPoints('use')">🎁 兌換扣點 (自訂)</button>
+            </div>
+        </div>
+
+        <div class="history-section">
+            <div class="history-title">📜 歷史紀錄</div>
+            <ul id="history-list">
+                </ul>
+        </div>
+    </div>
+
+    <script>
+        const MASTER_PASSWORD = "1013";
+        let p = parseInt(localStorage.getItem('my_kid_points')) || 0;
+        let history = JSON.parse(localStorage.getItem('my_kid_history')) || [];
+
+        // 1. 密碼驗證
+        function checkPassword() {
+            const userPass = prompt("請輸入阿母專屬密碼：");
+            if (userPass === MASTER_PASSWORD) {
+                document.getElementById('main-content').style.display = "block";
+                updateDisplay();
+            } else {
+                alert("密碼錯誤！請重新感應卡片。");
+                window.location.reload();
+            }
+        }
+
+        // 2. 修改點數 (增加或扣除)
+        function modifyPoints(type) {
+            const action = (type === 'add' ? "增加" : "扣除");
+            const val = prompt(`請輸入要${action}幾點？`, "1");
+            
+            if (val === null) return; // 按取消
+            const num = parseInt(val);
+            
+            if (isNaN(num) || num <= 0) {
+                alert("請輸入正確的數字喔！");
+                return;
+            }
+
+            if (type === 'use') {
+                if (p < num) {
+                    alert("點數不足以扣除喔！");
+                    return;
+                }
+                p -= num;
+                addHistory(`扣除 ${num} 點`);
+            } else {
+                p += num;
+                addHistory(`增加 ${num} 點`);
+            }
+
+            saveAndRefresh();
+        }
+
+        // 3. 紀錄歷史
+        function addHistory(event) {
+            const now = new Date();
+            const timeStr = `${now.getMonth()+1}/${now.getDate()} ${now.getHours()}:${now.getMinutes().toString().padStart(2, '0')}`;
+            history.unshift({ time: timeStr, event: event }); // 新紀錄放最前面
+            if (history.length > 50) history.pop(); // 最多存 50 筆
+        }
+
+        function saveAndRefresh() {
+            localStorage.setItem('my_kid_points', p);
+            localStorage.setItem('my_kid_history', JSON.stringify(history));
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            document.getElementById('points').innerText = p;
+            
+            // 驚喜訊息
+            const msg = document.getElementById('surprise-msg');
+            msg.style.display = (p >= 5) ? "block" : "none";
+
+            // 更新歷史列表 UI
+            const listUI = document.getElementById('history-list');
+            listUI.innerHTML = history.map(item => `
+                <li class="history-item">
+                    <span>${item.event}</span>
+                    <span class="time">${item.time}</span>
+                </li>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
